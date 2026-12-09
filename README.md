@@ -22,3 +22,4 @@ A fordítás eredménye a `build/` mappában jön létre:
 1. Töltsd fel a `build/manic_tune.hex` fájlt a monitorprogram soros betöltőjén keresztül a `2000h` címre.
 2. Állítsd a címet `2000h`-ra, majd nyomd meg a **GO** gombot.
 3. A dallam lejátszása után a program `RET` utasítással visszatér a monitorba.
+# southern-cross-manic-miner
