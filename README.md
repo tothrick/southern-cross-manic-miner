@@ -1,6 +1,6 @@
 # Manic Miner Music for Southern Cross Z80 SBC
 
-A ZX Spectrum **Manic Miner** (1983, Matthew Smith) címképernyő-zenéjének (*Kék Duna keringő*) kétcsatornás, 1 bites Z80 assembly portja a **Southern Cross Z80** egykártyás számítógépre.
+A ZX Spectrum **Manic Miner** (1983, Matthew Smith) bemutató mód (demo mode) zenéjének (*A hegyi király csarnokában*), 1 bites Z80 assembly portja a **Southern Cross Z80** egykártyás számítógépre.
 
 ## Hardveres működés
 - **Processzor:** Zilog Z80 (4 MHz)

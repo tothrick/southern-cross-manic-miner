@@ -1,5 +1,6 @@
 ; ============================================================================
-; Manic Miner (1983) - Title Screen Music ("The Blue Danube" by J. Strauss II)
+; Manic Miner (1983) - In-Game / Demo Mode Music
+; ("In the Hall of the Mountain King" by Edvard Grieg)
 ; Ported from ZX Spectrum (port 0xFE) to Southern Cross Z80 SBC (port 0x85)
 ; Start address: 0x2000 (User RAM)
 ; ============================================================================
@@ -7,101 +8,107 @@
         ORG 2000h
 
 START:
-        LD HL, TUNE_DATA        ; Kottatablazat kezdocime
-        LD B, 00h               ; Hangjegy szamlalo inicializalasa
+        LD HL, MOUNTAIN_KING    ; Kottatablazat kezdocime
 
 NEXT_NOTE:
-        LD A, (HL)              ; Hangjegy hossza (tempo) beolvasasa
-        CP 0FFh                 ; Vege jel (0xFF) ellenorzese?
-        JR Z, TUNE_END          ; Ha vege, kilepes a monitorba
+        LD A, (HL)              ; Hangjegy frekvencia oszto beolvasasa
+        CP 0FFh                 ; Vege jel (0xFF) ellenorzese
+        JR Z, TUNE_END          ; Ha vege, visszateres a monitorba
 
-        LD C, A                 ; C = hangjegy idotartama
         INC HL
-        LD D, (HL)              ; D = 1. szolam frekvencia oszto (dallam)
+        LD B, (HL)              ; Hangjegy idotartama (ciklusok szama)
         INC HL
-        LD E, (HL)              ; E = 2. szolam frekvencia oszto (basszus)
-        INC HL
+
+        OR A                    ; Szunet (00h) ellenorzese
+        JR Z, REST_NOTE
 
         PUSH HL                 ; Kottamutato mentese
-        CALL PLAY_DUAL_NOTE     ; Ketszolamu hang megszolaltatasa
+        CALL PLAY_BEEP          ; Hang megszolaltatasa
         POP HL                  ; Kottamutato visszaallitasa
 
-        ; Rovid szunet a hangjegyek kozott (staccato hatas)
-        LD BC, 0400h
-GAP_LOOP:
-        DEC BC
-        LD A, B
-        OR C
-        JR NZ, GAP_LOOP
+        ; Rovid szunet ket hangjegy kozott (a jellegzetes staccato hangzasert)
+        LD DE, 0600h
+STACCATO_GAP:
+        DEC DE
+        LD A, D
+        OR E
+        JR NZ, STACCATO_GAP
 
         JR NEXT_NOTE
 
+REST_NOTE:
+        ; Szunet idozitese
+        LD DE, 1800h
+REST_LOOP:
+        DEC DE
+        LD A, D
+        OR E
+        JR NZ, REST_LOOP
+        JR NEXT_NOTE
+
 TUNE_END:
-        XOR A                   ; Hangszoro es kijelzo bit torlese
+        XOR A                   ; Hangszoro bit torlese
         OUT (85h), A
         RET                     ; Visszateres a Southern Cross monitorba
 
 ; ----------------------------------------------------------------------------
-; Ketszolamu 1-bites beeper rutin (Matthew Smith algoritmusa alapjan)
-; Bemenet: C = idotartam, D = 1. frekvencia, E = 2. frekvencia
+; Egyszolamu, nagy sebessegu beeper rutin (Manic Miner demo/in-game stilus)
+; Bemenet: A = frekvencia oszto (kisebb ertek = magasabb hang), B = hossz
 ; Kimenet: 85h port D7 bit (80h maszk)
 ; ----------------------------------------------------------------------------
-PLAY_DUAL_NOTE:
-        LD H, D                 ; H = 1. szolam aktualis szamlalo
-        LD L, E                 ; L = 2. szolam aktualis szamlalo
-        XOR A                   ; A = 00h (hangszoro kimeneti allapot)
-        LD B, 00h               ; Belso idozito ciklus (256 lepes)
+PLAY_BEEP:
+        LD D, A                 ; Frekvencia oszto mentese D-be
+        XOR A                   ; A = 00h (hangszoro kiindulási allapot)
 
-TONE_LOOP:
-        OUT (85h), A            ; Hangszoro allapot kiirasa a 85h portra
-
-        DEC H                   ; 1. szolam szamlalo csokkentese
-        JR NZ, CHECK_VOICE2     ; Ha nem nulla, ugras a 2. szolamra
-        LD H, D                 ; Szamlalo ujratoltese
+BEEP_OUTER:
+        LD E, D                 ; Felperiodus szamlalo betoltese
         XOR 80h                 ; Hangszoro bit (D7) megforditasa
+        OUT (85h), A            ; Kiiras a 85h portra
 
-CHECK_VOICE2:
-        DEC L                   ; 2. szolam szamlalo csokkentese
-        JR NZ, TIMING_PAD       ; Ha nem nulla, idozites kiegyenlitese
-        LD L, E                 ; Szamlalo ujratoltese
-        XOR 80h                 ; Hangszoro bit (D7) megforditasa
-        JR CONTINUE_LOOP
+BEEP_INNER:
+        DEC E                   ; Frekvencia kesleltetes
+        JR NZ, BEEP_INNER
 
-TIMING_PAD:
-        NOP                     ; T-allapot (orajelek) kiegyenlitese,
-        NOP                     ; hogy a ket ag azonos ideig tartson
-
-CONTINUE_LOOP:
-        DJNZ TONE_LOOP          ; Belso 256-os ciklus
-        DEC C                   ; Kulso idotartam csokkentese
-        JR NZ, TONE_LOOP        ; Ismetles, amig C el nem eri a 0-t
+        DJNZ BEEP_OUTER         ; Periodusok szamlalasa (hanghossz)
         RET
 
 ; ----------------------------------------------------------------------------
-; Kottaadatok: [Idotartam, 1. szolam oszto, 2. szolam oszto]
-; "Kek Duna keringo" nyitotema
+; Kottaadatok: [Frekvencia oszto, Periodusok szama]
+; Edvard Grieg: "A hegyi kiraly csarnokaban" (Manic Miner demo tema)
 ; ----------------------------------------------------------------------------
-TUNE_DATA:
-        DB 30h, 98h, 98h        ; D4
-        DB 30h, 98h, 98h        ; D4
-        DB 30h, 79h, 98h        ; F#4 + D4
-        DB 30h, 66h, 98h        ; A4  + D4
-        DB 60h, 66h, 98h        ; A4  + D4 (hosszu)
-        DB 18h, 00h, 00h        ; Szunet
-        DB 30h, 33h, 66h        ; A5  + A4
-        DB 30h, 33h, 66h        ; A5  + A4
-        DB 18h, 00h, 00h        ; Szunet
-        DB 30h, 3Ch, 66h        ; F#5 + A4
-        DB 30h, 3Ch, 66h        ; F#5 + A4
-        DB 30h, 98h, 98h        ; D4
-        DB 30h, 98h, 98h        ; D4
-        DB 30h, 79h, 98h        ; F#4 + D4
-        DB 30h, 66h, 98h        ; A4  + D4
-        DB 60h, 66h, 98h        ; A4  + D4 (hosszu)
-        DB 18h, 00h, 00h        ; Szunet
-        DB 30h, 2Dh, 66h        ; B5  + A4
-        DB 30h, 2Dh, 66h        ; B5  + A4
-        DB 18h, 00h, 00h        ; Szunet
-        DB 30h, 36h, 66h        ; G5  + A4
-        DB 30h, 36h, 66h        ; G5  + A4
-        DB 0FFh                 ; Zene vege marker
+MOUNTAIN_KING:
+        ; 1. utem: C - D - Eb - F - G - Eb - G
+        DB 7Ah, 28h             ; C4
+        DB 6Dh, 2Ch             ; D4
+        DB 67h, 30h             ; Eb4
+        DB 5Ch, 34h             ; F4
+        DB 52h, 3Ah             ; G4
+        DB 67h, 30h             ; Eb4
+        DB 52h, 68h             ; G4 (hosszu)
+
+        ; 2. utem: F# - D - F# - F - Db - F
+        DB 57h, 38h             ; F#4
+        DB 6Dh, 2Ch             ; D4
+        DB 57h, 64h             ; F#4 (hosszu)
+        DB 5Ch, 34h             ; F4
+        DB 73h, 2Ah             ; Db4
+        DB 5Ch, 60h             ; F4 (hosszu)
+
+        ; 3. utem: C - D - Eb - F - G - Eb - G
+        DB 7Ah, 28h             ; C4
+        DB 6Dh, 2Ch             ; D4
+        DB 67h, 30h             ; Eb4
+        DB 5Ch, 34h             ; F4
+        DB 52h, 3Ah             ; G4
+        DB 67h, 30h             ; Eb4
+        DB 52h, 3Ah             ; G4
+
+        ; 4. utem: C5 - A - G - Eb - G - C5
+        DB 3Dh, 4Eh             ; C5
+        DB 49h, 42h             ; A4
+        DB 52h, 3Ah             ; G4
+        DB 67h, 30h             ; Eb4
+        DB 52h, 3Ah             ; G4
+        DB 3Dh, 8Ch             ; C5 (zaro hosszu hang)
+
+        DB 0FFh                 ; Vege marker
