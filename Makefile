@@ -1,19 +1,14 @@
 ASM = pasmo
-SRC = src/manic_tune.asm
-HEX = build/manic_tune.hex
-BIN = build/manic_tune.bin
+SRC = src/manic_miner.asm
+HEX = build/manic_miner.hex
 
-all: $(HEX) $(BIN)
+all: $(HEX)
 
 $(HEX): $(SRC)
 	mkdir -p build
 	$(ASM) --hex $(SRC) $(HEX)
 
-$(BIN): $(SRC)
-	mkdir -p build
-	$(ASM) $(SRC) $(BIN)
-
 clean:
-	rm -rf build/*.hex build/*.bin
+	rm -rf build/*.hex
 
 .PHONY: all clean
